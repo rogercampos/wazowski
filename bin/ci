@@ -7,7 +7,7 @@
 #
 # Steps are declared in config/ci.rb (the Rails 8.1 bin/ci + config/ci.rb
 # convention). It runs the tests on every Rails version the gemspec allows:
-# the default Gemfile (8.1) and gemfiles/8.0.gemfile.
+# the default Gemfile (8.1).
 #
 # The tests need the Postgres database .env names.
 Dir.chdir(File.expand_path("..", __dir__))
