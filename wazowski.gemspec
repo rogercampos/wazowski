@@ -17,8 +17,8 @@ Gem::Specification.new do |spec|
   spec.files         = Dir["lib/**/*.rb", "README.md", "CHANGELOG.md"]
   spec.require_paths = ["lib"]
 
-  spec.required_ruby_version = ">= 3.3.0"
+  spec.required_ruby_version = ">= 4.0"
 
-  spec.add_dependency "activerecord", ">= 8.0", "< 8.2"
-  spec.add_dependency "activesupport", ">= 8.0", "< 8.2"
+  spec.add_dependency "activerecord", ">= 8.1", "< 8.2"
+  spec.add_dependency "activesupport", ">= 8.1", "< 8.2"
 end
