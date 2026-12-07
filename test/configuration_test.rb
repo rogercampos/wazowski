@@ -55,6 +55,21 @@ class ConfigurationTest < BaseTest
     end
   end
 
+  test "a dependency on no attributes is an error" do
+    assert_configuration_error(/Must depend on some attributes/) do
+      depends_on Task
+      handler(Task) {}
+    end
+  end
+
+  test "a second handler for the same class is an error" do
+    assert_configuration_error(/Already defined handler for Task/) do
+      depends_on Task, :name
+      handler(Task, only: :insert) {}
+      handler(Task, only: :update) {}
+    end
+  end
+
   test "a handler without a block is an error" do
     assert_configuration_error(/needs a block/) do
       depends_on Task, :name
