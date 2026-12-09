@@ -76,4 +76,63 @@ class ConfigurationTest < BaseTest
       handler(Task)
     end
   end
+
+  # A model of its own for each test, so that what it observes reaches no
+  # other test.
+  def page_model
+    Class.new(ActiveRecord::Base) do
+      self.table_name = "pages"
+      alias_attribute :heading, :title
+
+      def self.name
+        "Article"
+      end
+    end
+  end
+
+  def observe(model, *attrs, &block)
+    Class.new(Wazowski::Observer) do
+      observable(:attributes_test) do
+        depends_on model, *attrs
+        handler(model, &block)
+      end
+    end
+  end
+
+  test "an attribute the model does not have is an error the first time a record is saved" do
+    model = page_model
+    observe(model, :title, :titel) {}
+
+    error = assert_raises(Wazowski::ConfigurationError) { model.create!(title: "Hello") }
+    assert_match(/attributes_test depends on Article#titel, which is not an attribute of Article/, error.message)
+  end
+
+  test "an attribute given as a string is the same as one given as a symbol" do
+    model = page_model
+    changesets = []
+    observe(model, "title", :title, "heading") { |_, change_type, changeset| changesets << changeset if change_type == :update }
+
+    page = model.create!(title: "Hello")
+    page.update!(title: "Bye")
+
+    assert_equal [{ title: ["Hello", "Bye"], heading: ["Hello", "Bye"] }], changesets
+  end
+
+  test "\"any\" given as a string observes any attribute" do
+    model = page_model
+    changesets = []
+    observe(model, "any") { |_, change_type, changeset| changesets << changeset if change_type == :update }
+
+    page = model.create!(title: "Hello")
+    page.update!(body: "Text")
+
+    assert_equal [{ body: [nil, "Text"] }], changesets
+  end
+
+  test "an attribute that is neither a symbol nor a string is an error" do
+    assert_configuration_error(/must be given as symbols or strings/) do
+      depends_on Task, nil
+      handler(Task) {}
+    end
+  end
 end

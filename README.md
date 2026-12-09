@@ -165,7 +165,9 @@ Observing a class also observes its subclasses (a handler for `Page` runs for a 
 has a handler for `SubPage` itself), but observing a subclass does not observe its parent.
 
 Definitions are checked when the class is loaded: every observed model needs a handler (its own or one for a class it
-inherits from), every handler needs an observed model, and `only:` takes known events only. Mistakes raise
+inherits from), every handler needs an observed model, and `only:` takes known events only. Attributes can be given as
+symbols or strings. That every attribute named exists on its model is checked later, the first time a record of that
+model is saved, since the database schema may not be available when the class is loaded. Mistakes raise
 `Wazowski::ConfigurationError`.
 
 By default your blocks run after the transaction commits (see below to run them inside it). They do not run if the
