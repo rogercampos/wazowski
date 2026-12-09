@@ -61,11 +61,10 @@ sync 3 times, when you could just do it once. This kind of control is difficult 
 models, but it can be implemented easily with Wazowski (see example use cases at the end). 
 
 - Abstracts away the particularities about how the data is observed. You write in a declarative way what do you
-want to happen (ej: run this if that changes) instead of directly using AR hooks. Helps in maintaining changes in
-AR itself, or if you want to change your data management strategy (change AR for something else). 
+want to happen (ej: run this if that changes) instead of directly using AR hooks.
 
-- Because it's declarative, allows you to work transparently with different data sources (different databases, 
-different ORM's, etc) while maintaining a unique view about how to declare data observations.
+- Works with Active Record only, across all the databases of your app: each database connection keeps its own changes
+and runs its handlers when its own transaction commits.
 
 
 ## Detailed usage and public API
