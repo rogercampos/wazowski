@@ -40,8 +40,8 @@ loading off (development, most test runs) Zeitwerk loads a class only when somet
 Railtie loads every file under `app/observers` when the app boots, and again after every code reload, onto the
 reloaded models. There's nothing to configure.
 
-Subdirectories are namespaces as usual: `app/observers/credit_tally/tracking.rb` defines `CreditTally::Tracking`, also
-when `CreditTally` is a model.
+Subdirectories are namespaces as usual: `app/observers/post/search_index.rb` defines `Post::SearchIndex`, also when
+`Post` is a model.
 
 An observer anywhere else is not loaded for you. Reference it from a `to_prepare` block of your own, or it observes
 nothing until some code happens to load it.
@@ -181,13 +181,13 @@ By default handlers run after the transaction commits. Pass `run: :before_commit
 just before it commits, once all of its changes are in:
 
 ```ruby
-class CreditTotals < Wazowski::Observer
-  observable(:spent, run: :before_commit) do
-    depends_on Charge, :amount
+class PostCounters < Wazowski::Observer
+  observable(:comments_count, run: :before_commit) do
+    depends_on Comment, :post_id
 
-    handler(Charge) do |charge, event, changes|
-      # Written in the same transaction as the charge, so nobody can read the
-      # charge without the total that includes it.
+    handler(Comment) do |comment, event, changes|
+      # Written in the same transaction as the comment, so nobody can read the
+      # comment without the count that includes it.
     end
   end
 end
