@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 - Requires Ruby 4.0+ and Rails (Active Record and Active Support) 8.1. Ruby 3.3 and 3.4 and Rails 8.0 are no longer
   supported or tested.
