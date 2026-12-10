@@ -66,7 +66,13 @@ module Wazowski
         raise ConfigurationError, 'Must depend on some attributes. You can also use `:none` and `:any`'
       end
 
-      attrs = (@depends_on[klass] ||= []).concat(attrs)
+      unless attrs.all? { |attr| attr.is_a?(Symbol) || attr.is_a?(String) }
+        raise ConfigurationError, "Attributes of #{klass} must be given as symbols or strings, got #{attrs.inspect}"
+      end
+
+      # "name" and :name are the same attribute, and "any" is :any.
+      attrs = (@depends_on[klass] ||= []).concat(attrs.map(&:to_sym))
+      attrs.uniq!
 
       if attrs.size > 1 && attrs.intersect?(%i[none any])
         raise ConfigurationError, "`:none` and `:any` cannot be combined with other attributes of #{klass}"

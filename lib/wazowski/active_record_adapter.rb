@@ -180,10 +180,14 @@ module Wazowski
     # keys, so that classes code reloading replaces take their tracking with them.
     module Tracking
       @own = ObjectSpace::WeakKeyMap.new
+      # The classes whose named attributes have been checked against their
+      # schema. Emptied whenever an attribute is tracked anew.
+      @checked = ObjectSpace::WeakKeyMap.new
 
       class << self
         def track_on!(klass, attr, node_id)
           (own(klass)[:attrs][attr] ||= Set.new) << node_id
+          @checked = ObjectSpace::WeakKeyMap.new
         end
 
         def track_base!(klass, node_id)
@@ -222,12 +226,33 @@ module Wazowski
         # What is observed on klass and on the classes it inherits from.
         def of(klass)
           trackings = []
-          while klass && klass != ActiveRecord::Base
-            tracking = @own[klass]
+          current = klass
+          while current && current != ActiveRecord::Base
+            tracking = @own[current]
             trackings << tracking if tracking
-            klass = klass.superclass
+            current = current.superclass
           end
+          check!(klass, trackings) unless @checked[klass]
           trackings
+        end
+
+        # Every named attribute observed on klass has to be one of its
+        # attributes: otherwise its callbacks would fail on every save, far
+        # from the definition (a typo, an association instead of its foreign
+        # key, a column renamed or dropped). It cannot be checked when the
+        # observer is defined, because the schema may not be loadable then
+        # (observers load with the app, also for rake tasks that create the
+        # database), so it is checked the first time a record of klass is saved.
+        def check!(klass, trackings)
+          trackings.each do |tracking|
+            tracking[:attrs].each do |attr, node_ids|
+              next if klass.attribute_names.include?(attr.to_s) || klass.attribute_alias?(attr)
+
+              raise ConfigurationError, "#{node_ids.to_a.join(', ')} depends on #{klass.name}##{attr}, " \
+                                        "which is not an attribute of #{klass.name}"
+            end
+          end
+          @checked[klass] = true
         end
       end
     end
