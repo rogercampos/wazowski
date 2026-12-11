@@ -4,6 +4,9 @@
 
 - An `observable` block runs on an object that has only `depends_on` and `handler`, instead of on the internal node
   that also runs the handlers, so the block can no longer reach the node's runtime methods (`run`, `dependants`, …).
+- Two observables with the same name in one observer class raise `Wazowski::ConfigurationError` when the class is
+  loaded. The second used to replace the first silently, taking over its tracking: its handler ran for the first one's
+  changes, or a `ConfigurationError` was raised at commit time for a model it did not observe.
 
 ## 0.5.0
 

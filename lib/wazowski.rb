@@ -30,11 +30,18 @@ module Wazowski
 
   # Every observable defined, by id. The adapter keeps ids and looks the nodes
   # up when it needs them, so that redefining an observable (code reloading)
-  # replaces it.
+  # replaces it. A reloaded observer is a new class, so a second observable of
+  # the same name in the same class is a mistake: its node would take over the
+  # tracking of the first one.
   module Registry
     @nodes = {}
 
     def self.add(node)
+      existing = @nodes[node.name]
+      if existing&.observer_klass.equal?(node.observer_klass)
+        raise ConfigurationError, "#{node.observer_klass} already defines observable #{node.name.split('/', 2).last}"
+      end
+
       @nodes[node.name] = node
     end
 
@@ -86,7 +93,7 @@ module Wazowski
     TIMINGS = %i[after_commit before_commit].freeze
     EVENTS = %i[insert update delete].freeze
 
-    attr_reader :name, :timing
+    attr_reader :name, :timing, :observer_klass
 
     def initialize(name, klass, block, run: :after_commit)
       raise ConfigurationError, "run: must be one of #{TIMINGS.inspect}" unless TIMINGS.include?(run)
