@@ -135,4 +135,15 @@ class ConfigurationTest < BaseTest
       handler(Task) {}
     end
   end
+
+  test "the observable block reaches only depends_on and handler" do
+    error = assert_raises(NameError) do
+      define do
+        depends_on Task, :name
+        handler(Task) {}
+        dependants
+      end
+    end
+    assert_match(/dependants/, error.message)
+  end
 end
