@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- An `observable` block runs on an object that has only `depends_on` and `handler`, instead of on the internal node
+  that also runs the handlers, so the block can no longer reach the node's runtime methods (`run`, `dependants`, …).
+
 ## 0.5.0
 
 - Requires Ruby 4.0+ and Rails (Active Record and Active Support) 8.1. Ruby 3.3 and 3.4 and Rails 8.0 are no longer

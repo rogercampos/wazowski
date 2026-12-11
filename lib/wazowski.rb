@@ -43,22 +43,12 @@ module Wazowski
     end
   end
 
-  class Node
-    TIMINGS = %i[after_commit before_commit].freeze
-    EVENTS = %i[insert update delete].freeze
-
-    attr_reader :name, :timing
-
-    def initialize(name, klass, block, run: :after_commit)
-      raise ConfigurationError, "run: must be one of #{TIMINGS.inspect}" unless TIMINGS.include?(run)
-
-      @name = name
-      @observer_klass = klass
-      @timing = run
-      @depends_on = {}
-      @handlers = {}
-      instance_eval(&block)
-      validate!
+  # What an `observable` block runs on: it exposes only the DSL, depends_on and
+  # handler, and fills in the dependencies and handlers of the node it is given.
+  class Definition
+    def initialize(depends_on, handlers)
+      @depends_on = depends_on
+      @handlers = handlers
     end
 
     def depends_on(klass, *attrs)
@@ -83,12 +73,31 @@ module Wazowski
       raise ConfigurationError, "Already defined handler for #{klass}" if @handlers[klass]
       raise ConfigurationError, "The handler for #{klass} needs a block" unless block
 
-      events = only.nil? ? EVENTS : Array(only)
-      if events.empty? || !(events - EVENTS).empty?
-        raise ConfigurationError, "only: must be one or more of #{EVENTS.inspect}, got #{only.inspect}"
+      events = only.nil? ? Node::EVENTS : Array(only)
+      if events.empty? || !(events - Node::EVENTS).empty?
+        raise ConfigurationError, "only: must be one or more of #{Node::EVENTS.inspect}, got #{only.inspect}"
       end
 
       @handlers[klass] = { block: block, only: events }
+    end
+  end
+
+  class Node
+    TIMINGS = %i[after_commit before_commit].freeze
+    EVENTS = %i[insert update delete].freeze
+
+    attr_reader :name, :timing
+
+    def initialize(name, klass, block, run: :after_commit)
+      raise ConfigurationError, "run: must be one of #{TIMINGS.inspect}" unless TIMINGS.include?(run)
+
+      @name = name
+      @observer_klass = klass
+      @timing = run
+      @depends_on = {}
+      @handlers = {}
+      Definition.new(@depends_on, @handlers).instance_eval(&block)
+      validate!
     end
 
     def dependants
@@ -143,6 +152,6 @@ module Wazowski
     end
   end
 
-  private_constant :Registry, :Node, :ActiveRecordAdapter
+  private_constant :Registry, :Definition, :Node, :ActiveRecordAdapter
   private_constant :Railtie if defined?(Railtie)
 end
