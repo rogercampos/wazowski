@@ -77,6 +77,39 @@ class ConfigurationTest < BaseTest
     end
   end
 
+  test "a second observable with the same name in the same class is an error" do
+    observer = Class.new(Wazowski::Observer) do
+      observable(:counts) do
+        depends_on Task, :name
+        handler(Task) {}
+      end
+    end
+
+    error = assert_raises(Wazowski::ConfigurationError) do
+      observer.observable(:counts) do
+        depends_on Comment, :name
+        handler(Comment) {}
+      end
+    end
+    assert_match(/already defines observable counts/, error.message)
+  end
+
+  # As code reloading does: a new class with the same name.
+  test "an observable redefined by another class with the same name is fine" do
+    2.times do
+      Class.new(Wazowski::Observer) do
+        def self.name
+          "ReloadedObserver"
+        end
+
+        observable(:counts) do
+          depends_on Task, :name
+          handler(Task) {}
+        end
+      end
+    end
+  end
+
   # A model of its own for each test, so that what it observes reaches no
   # other test.
   def page_model
