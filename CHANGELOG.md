@@ -7,6 +7,11 @@
 - Two observables with the same name in one observer class raise `Wazowski::ConfigurationError` when the class is
   loaded. The second used to replace the first silently, taking over its tracking: its handler ran for the first one's
   changes, or a `ConfigurationError` was raised at commit time for a model it did not observe.
+- Fix: after-commit handlers run when the transaction commits, from `ActiveRecord::Transaction#after_commit`, instead
+  of from the after_commit callback of the observed models. Active Record skips that callback for a record whose
+  `UPDATE` or `DELETE` touched no row (the row was deleted after it was loaded), so the change it reported stayed on
+  the connection and was handled in whichever transaction next committed an observed record on it. After-commit
+  handlers now run after the models' own after_commit callbacks of the transaction, not among them.
 
 ## 0.5.0
 
