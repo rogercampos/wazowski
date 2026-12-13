@@ -83,6 +83,12 @@ module Wazowski
       # or savepoint the first time something changes in it. Rails moves the
       # callback of a released savepoint to its parent, so it fires if any
       # transaction around the change rolls back, and only then.
+      #
+      # The after-commit handlers run from ActiveRecord::Transaction#after_commit,
+      # registered the same way, and not from the models' after_commit: Active
+      # Record skips that one for a record whose statement touched no row (the
+      # row was deleted after it was loaded), and its changes would otherwise
+      # wait on the connection for the next transaction to commit.
       class StateData
         def initialize
           @pending = {}
@@ -108,10 +114,6 @@ module Wazowski
           reset(:before_commit)
         end
 
-        def run_after_commit_only_once!
-          run!(:after_commit)
-        end
-
         private
 
         def reset(timing)
@@ -127,6 +129,11 @@ module Wazowski
 
           records = (@transactions[timing][transaction] ||= begin
             transaction.after_rollback { discard(timing, transaction) }
+            # Once the outermost transaction commits. A savepoint's is moved to
+            # its parent when it is released, so a transaction gets one per
+            # savepoint changed in it: the first runs the handlers and the rest
+            # find nothing left to do.
+            transaction.after_commit { run!(:after_commit) } if timing == :after_commit
             {}.compare_by_identity
           end)
           records[record] = true
@@ -299,10 +306,6 @@ module Wazowski
 
         ActiveRecordAdapter.before_commit_hook(self) do
           TransactionState.of(self).run_before_commit_only_once!
-        end
-
-        after_commit do
-          TransactionState.of(self).run_after_commit_only_once!
         end
       end
     end
