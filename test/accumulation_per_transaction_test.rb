@@ -24,16 +24,17 @@ class AccumulationPerTransactionTest < BaseTest
     assert_equal [a, :insert, {}], StubReceiver.data[:trigger][0]
   end
 
-  test "optimized accumulated actions inside a transaction: update + delete = delete" do
-    a = Comment.create! state: 'foo'
+  test "update + delete = delete, whose changes carry the values from before the transaction" do
+    a = Comment.create! state: 'foo', post_id: 1
 
     Comment.transaction do
-      a.update!(state: 'bar')
+      a.update!(state: 'bar', post_id: 2)
+      a.update!(post_id: 3)
       a.destroy
     end
 
     assert_equal 2, StubReceiver.data[:trigger].size
-    assert_equal [a, :delete, {}], StubReceiver.data[:trigger][1]
+    assert_equal [a, :delete, { state: %w[foo bar], post_id: [1, 3] }], StubReceiver.data[:trigger][1]
   end
 
   test "update + update = one update from the value before the transaction, also when it was nil" do

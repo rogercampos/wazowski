@@ -36,32 +36,35 @@ module Wazowski
       end
 
       # node_id => [[change_type, class, record, changeset]]. A record inserted
-      # or deleted reports only that, and one both inserted and deleted reports
-      # nothing. An update's old value is the one before the oldest change left;
+      # reports only that, one both inserted and deleted reports nothing, and
+      # one updated and then deleted reports the delete with the changeset of
+      # its updates, so that the handler can tell the values it was committed
+      # with. An update's old value is the one before the oldest change left;
       # the new values are read now, when the handlers are about to run.
       def per_node
         presence = @presence.map { |_, change_type, node_id| [change_type, node_id] }.uniq
         types = presence.map(&:first)
-        changes = {}
+        return {} if types.include?(:insert) && types.include?(:delete)
 
-        unless types.include?(:insert) || types.include?(:delete)
-          changesets = {}
+        changesets = {}
+        unless types.include?(:insert)
           @updates.each do |attr, steps|
             change = [steps.first[:old_value], @record.send(attr)]
             steps.map { |step| step[:node_ids] }.reduce(:|).each do |node_id|
               (changesets[node_id] ||= {})[attr] = change
             end
           end
+        end
 
+        changes = {}
+        unless types.include?(:delete)
           changesets.each do |node_id, changeset|
             (changes[node_id] ||= []) << [:update, @record.class, @record, changeset]
           end
         end
 
-        unless types.include?(:insert) && types.include?(:delete)
-          presence.each do |change_type, node_id|
-            (changes[node_id] ||= []) << [change_type, @record.class, @record]
-          end
+        presence.each do |change_type, node_id|
+          (changes[node_id] ||= []) << [change_type, @record.class, @record, changesets[node_id]]
         end
 
         changes

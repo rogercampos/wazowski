@@ -12,6 +12,10 @@
   `UPDATE` or `DELETE` touched no row (the row was deleted after it was loaded), so the change it reported stayed on
   the connection and was handled in whichever transaction next committed an observed record on it. After-commit
   handlers now run after the models' own after_commit callbacks of the transaction, not among them.
+- Fix: a record updated and then deleted in the same transaction reports the delete with the changeset of its updates
+  (`{ attr => [value before the transaction, value when deleted] }`) instead of `{}`. The record holds the values it was
+  deleted with, so a handler had no way to know the values that were committed, and one keeping a counter by them
+  decremented the wrong one. Handlers that ignore `changes` on delete are unaffected.
 
 ## 0.5.0
 

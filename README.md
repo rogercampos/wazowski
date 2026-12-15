@@ -173,7 +173,10 @@ By default your blocks run after the transaction commits (see below to run them 
 transaction is rolled back. Rolling back a savepoint (`transaction(requires_new: true)`) drops only what changed
 inside it; the rest of the transaction still counts. Before your code runs, the changes that happened inside the
 transaction are accumulated: an insert followed by a delete is nothing, an insert followed by updates is an insert,
-and several updates are one update, with the value before the transaction as the old value.
+several updates are one update, with the value before the transaction as the old value, and updates followed by a
+delete are a delete whose `changes` carry the values from before the transaction, the way an update's do. The record
+itself holds the values it had when it was deleted, so a handler that keeps derived data reads what was committed with
+`changes[:post_id]&.first || comment.post_id` (for a `Comment` observed on `:post_id`).
 
 ### Running inside the transaction
 
