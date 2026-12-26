@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Runs on Ruby 4.1, which is now the development Ruby. Ruby 4.0 is still supported.
 - An `observable` block runs on an object that has only `depends_on` and `handler`, instead of on the internal node
   that also runs the handlers, so the block can no longer reach the node's runtime methods (`run`, `dependants`, …).
 - Two observables with the same name in one observer class raise `Wazowski::ConfigurationError` when the class is
