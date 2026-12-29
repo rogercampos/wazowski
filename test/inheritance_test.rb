@@ -5,8 +5,7 @@ class InheritanceTest < BaseTest
     vehicle = Vehicle.create!(name: "a")
     vehicle.update!(name: "b")
 
-    assert_equal 2, StubReceiver.data[:vehicle].size
-    assert_nil StubReceiver.data[:car]
+    assert_equal({ vehicle: [[vehicle, :insert, {}], [vehicle, :update, { name: %w[a b] }]] }, StubReceiver.data)
   end
 
   test "a subclass is seen by the observers of itself and of its parent" do
@@ -28,9 +27,9 @@ class InheritanceTest < BaseTest
   end
 
   test "a parent observed after its subclass does not see the subclass's observers" do
-    Boat.create!(name: "a").update!(name: "b")
+    boat = Boat.create!(name: "a")
+    boat.update!(name: "b")
 
-    assert_equal 2, StubReceiver.data[:boat].size
-    assert_nil StubReceiver.data[:yacht]
+    assert_equal({ boat: [[boat, :insert, {}], [boat, :update, { name: %w[a b] }]] }, StubReceiver.data)
   end
 end

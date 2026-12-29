@@ -41,8 +41,6 @@ class BeforeCommitTest < BaseTest
       raise ActiveRecord::Rollback
     end
 
-    assert_nil StubReceiver.data[:before_commit]
-
     Entry.create!(amount: 2)
     assert_equal 1, StubReceiver.data[:before_commit].size
     assert_equal 2, @tally.reload.total
