@@ -26,11 +26,16 @@ class ConfigurationTest < BaseTest
     assert_configuration_error(/must depend on something/) {}
   end
 
-  test "a handler for a parent of the dependency is fine" do
+  test "a handler for a parent of the dependency runs for the dependency's changes" do
+    runs = []
     define do
       depends_on Car, :name
-      handler(Vehicle) {}
+      handler(Vehicle) { |*change| runs << change }
     end
+
+    car = Car.create!(name: "a")
+
+    assert_equal [[car, :insert, {}]], runs
   end
 
   test ":any cannot be combined with attributes" do
@@ -95,19 +100,26 @@ class ConfigurationTest < BaseTest
   end
 
   # As code reloading does: a new class with the same name.
-  test "an observable redefined by another class with the same name is fine" do
-    2.times do
+  test "an observable redefined by another class with the same name replaces the first" do
+    model = page_model
+    runs = []
+
+    2.times do |i|
       Class.new(Wazowski::Observer) do
         def self.name
           "ReloadedObserver"
         end
 
         observable(:counts) do
-          depends_on Task, :name
-          handler(Task) {}
+          depends_on model, :title
+          handler(model) { runs << i }
         end
       end
     end
+
+    model.create!(title: "Hello")
+
+    assert_equal [1], runs
   end
 
   # A model of its own for each test, so that what it observes reaches no

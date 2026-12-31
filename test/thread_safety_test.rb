@@ -69,8 +69,7 @@ class ConnectionIsolationTest < BaseTest
     resume << true
     thread.join
 
-    contexts = StubReceiver.data[:context].to_h
-    assert_equal contexts["first"], contexts["second"]
-    refute_equal contexts["first"], contexts["other"]
+    tasks_per_instance = StubReceiver.data[:context].group_by(&:last).values.map { |runs| runs.map(&:first) }
+    assert_equal [%w[first second], %w[other]], tasks_per_instance
   end
 end
